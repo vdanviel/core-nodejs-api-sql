@@ -1,4 +1,3 @@
-import { existsSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import Util from "../util/Util.js";
@@ -6,11 +5,7 @@ import Util from "../util/Util.js";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const projectRoot = resolve(__dirname, "../../");
-const logFilePath = resolve(projectRoot, "error.log");
-
-if (!existsSync(logFilePath)) {
-    mkdirSync(dirname(logFilePath), { recursive: true });
-}
+const logFilePath = resolve(projectRoot, "debug.log");
 
 export const httpDebugHandler = (req, res, next) => {
 
@@ -67,7 +62,7 @@ export const httpDebugHandler = (req, res, next) => {
                 body: ${responseBody}
             `;
 
-        Util.writeToLogFile(entry);
+        Util.writeToLogFile(logFilePath, entry);
 
     });
 

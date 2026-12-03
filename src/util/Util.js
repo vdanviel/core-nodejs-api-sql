@@ -1,6 +1,6 @@
 import path from "node:path";
 import url from 'url';
-import { appendFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync } from "node:fs";
 import Env from "./Env.js";
 
 class Utils {
@@ -66,9 +66,20 @@ class Utils {
     return firstDigit === Number(digits[12]) && secondDigit === Number(digits[13]);
   }
 
-  static writeToLogFile = (entry) => {
+  static writeToLogFile = (filePath, entry) => {
     try {
-        appendFileSync(logFilePath, entry + "\n", "utf8");
+        if (typeof filePath !== "string" || !filePath) {
+          throw new TypeError("filePath must be a non-empty string");
+        }
+        if (typeof entry !== "string") {
+          throw new TypeError("entry must be a string");
+        }
+
+        const directory = path.dirname(filePath);
+        if (!existsSync(directory)) {
+          mkdirSync(directory, { recursive: true });
+        }
+        appendFileSync(filePath, entry + "\n", "utf8");
     } catch (err) {
         console.error("[File Log] Falha ao gravar log no arquivo", err);
     }

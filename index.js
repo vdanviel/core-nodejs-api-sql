@@ -34,6 +34,8 @@ var corsOptions = {
   credentials: true
 }
 
+app.use(httpDebugHandler);
+
 //recupera todas as rotas da versão da API...
 app.use("/v1", cors(corsOptions), version1Router);
 
@@ -45,7 +47,7 @@ app.get('/', (req, res) => {
 });
 
 //middleware que lida com os erros nas rotas
-app.use([errorHandler,httpDebugHandler]);
+app.use(errorHandler);
 
 async function start() {
   try {

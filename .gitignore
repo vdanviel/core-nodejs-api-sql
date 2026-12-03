@@ -7,3 +7,4 @@ database.sqlite
 test/e2e/.output/report/*
 test/e2e/.output/result/*
 swagger-output.json
+debug.log
