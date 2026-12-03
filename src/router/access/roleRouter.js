@@ -21,7 +21,7 @@ const validateDataUpdated = [
 
 // Buscar por ID
 roleRouter.get('/:id', isAuth(), checkScope(['read:role']), (req, res) => {
-	roleController.findById(req.params.id)
+	return roleController.findById(req.params.id)
 		.then(result => {
 			res.send(result);
 		});
@@ -33,7 +33,7 @@ roleRouter.get('/', [
 	query('size').optional().exists().withMessage('O size precisa estar presente.'),
 	query('search').optional().exists().withMessage('O search precisa estar presente.')
 ], isAuth(), checkScope(['read:role']), (req, res) => {
-	roleController.all(req.query.page, req.query.size, req.query.search)
+	return roleController.all(req.query.page, req.query.size, req.query.search)
 		.then(result => {
 			res.send(result);
 		});
@@ -49,7 +49,7 @@ roleRouter.post('/register', validateData, isAuth(), checkScope(['write:role']),
 	}
 
 	const { name, permissions, description } = req.body;
-	roleController.create(name, permissions, description)
+	return roleController.create(name, permissions, description)
 		.then(result => {
 			res.send(result);
 		});
@@ -65,7 +65,7 @@ roleRouter.put('/update/:id', isAuth(), checkScope(['update:role']), validateDat
 	}
 
 	const { name, permissions, description } = req.body;
-	roleController.update(req.params.id, name, permissions, description)
+	return roleController.update(req.params.id, name, permissions, description)
 		.then(result => {
 			res.send(result);
 		});
@@ -73,7 +73,7 @@ roleRouter.put('/update/:id', isAuth(), checkScope(['update:role']), validateDat
 
 // Alternar status
 roleRouter.patch('/toggle-status/:id', isAuth(), checkScope(['read:update']), (req, res) => {
-	roleController.toggleStatus(req.params.id)
+	return roleController.toggleStatus(req.params.id)
 		.then(result => {
 			res.send(result);
 		});

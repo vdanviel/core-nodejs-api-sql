@@ -1,75 +1,97 @@
 import { Op } from 'sequelize';
-import { __TitleModuleName__ } from '../model/__TitleModuleName__.js';
+import { __TitleModuleName__ } from '../model/__ModuleName__.js';
+import { ApiError } from '../contracts/Error.js';
 
 class Controller {
-  async find(id) {
-    const record = await __TitleModuleName__.findByPk(id);
-    if (!record) {
-      const error = new Error('Not found.');
-      error.status = 404;
-      throw error;
-    }
-    return record;
-  }
 
-  async all(page = 1, size = 10, search = '') {
-    const safePage = Math.max(1, parseInt(page, 10) || 1);
-    const safeSize = Math.max(1, parseInt(size, 10) || 10);
-    const where = search ? {
-      [Op.or]: ['value_1', 'value_2', 'value_3'].map(field => ({
-        [field]: { [Op.like]: `%${search}%` }
-      }))
-    } : {};
-    const { rows, count } = await __TitleModuleName__.findAndCountAll({
-      where,
-      offset: (safePage - 1) * safeSize,
-      limit: safeSize
+	async create(value1, value2, value3) {
+
+    const existing__TitleModuleName__ = await __TitleModuleName__.findOne({
+      where: { value_1: value1 }
     });
 
-    return {
-      data: rows,
-      total: count,
-      quantity: rows.length,
-      totalPages: Math.ceil(count / safeSize)
-    };
-  }
+    if (existing__TitleModuleName__) {
+        throw ApiError.validation('__TitleModuleName__ is already being used.', 409);
+    }
 
-  async create(value1, value2, value3) {
-    return __TitleModuleName__.create({
+		return __TitleModuleName__.create({
       value_1: value1,
       value_2: value2,
       value_3: value3
     });
-  }
+	}
 
-  async update(id, value1, value2, value3) {
-    const record = await this.find(id);
-    const fields = Object.fromEntries(
-      Object.entries({ value_1: value1, value_2: value2, value_3: value3 })
-        .filter(([, value]) => value !== undefined)
-    );
-    if (Object.keys(fields).length > 0) {
-      await record.update({ ...fields, updated_at: new Date() });
-    }
-    return record;
-  }
+	async findAll(page = 1, size = 10, search = '') {
+		page = Math.max(1, parseInt(page, 10) || 1);
+		size = Math.max(1, parseInt(size, 10) || 10);
+		search = typeof search === 'string' ? search.trim() : '';
 
-  async delete(id) {
-    const deletedCount = await __TitleModuleName__.destroy({ where: { id } });
-    if (deletedCount === 0) {
-      const error = new Error('Not found.');
-      error.status = 404;
-      throw error;
-    }
-    return { message: 'Deleted successfully.' };
-  }
+		const searchableFields = Object.entries(__TitleModuleName__.rawAttributes)
+			.filter(([, attribute]) => attribute.type?.key === 'STRING')
+			.map(([field]) => field);
+		const where = search && searchableFields.length > 0 ? {
+			[Op.or]: searchableFields.map(field => ({
+				[field]: { [Op.like]: `%${search}%` }
+			}))
+		} : {};
 
-  async toggleStatus(id) {
-    const record = await this.find(id);
-    const status = !record.status;
-    await record.update({ status, updated_at: new Date() });
-    return { message: `Status ${status ? 'enabled' : 'disabled'} successfully.` };
-  }
+		const { rows, count: total } = await __TitleModuleName__.findAndCountAll({
+			where,
+			offset: (page - 1) * size,
+			limit: size,
+			order: [['created_at', 'DESC']]
+		});
+
+		return {
+			data: rows,
+			total,
+			quantity: rows.length,
+			totalPages: Math.ceil(total / size)
+		};
+	}
+
+	async find(id) {
+		const record = await __TitleModuleName__.findByPk(id);
+		if (!record) {
+			throw ApiError.notFound('__TitleModuleName__ not found.');
+		}
+		return record;
+	}
+
+	async update(id, value1, value2, value3) {
+		const record = await this.find(id);
+
+		record.value_1 = value1;
+		record.value_2 = value2;
+		record.value_3 = value3;
+		record.updated_at = new Date();
+
+		await record.save();
+
+		return record;
+	}
+
+	async toggleStatus(id, status) {
+		const record = await this.find(id);
+
+		if (!['draft', 'active', 'archived'].includes(status)) {
+			throw ApiError.validation("Status must be 'draft', 'active' or 'archived'.");
+		}
+
+		record.status = status;
+
+		await record.save();
+
+		return record;
+	}
+
+	async delete(id) {
+		const record = await this.find(id);
+
+		await record.destroy();
+
+		return record;
+	}
 }
 
 const __TitleModuleName__Controller = new Controller();

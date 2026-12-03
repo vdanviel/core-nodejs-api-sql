@@ -8,7 +8,7 @@ const customerRouter = express.Router();
 
 customerRouter.get('/me', isAuth, checkScope("read:customer"), (req, res) => {
     
-    CustomerController.find(req.auth.data.sub)// acessando o objeto auth no JWT para pegar o id do auth, o metodo do controller vai pegar esse id e partir dele achar o id do customer...
+    return CustomerController.find(req.auth.data.sub)// acessando o objeto auth no JWT para pegar o id do auth, o metodo do controller vai pegar esse id e partir dele achar o id do customer...
     .then(customer => {
         return res.send(customer);
     });
@@ -21,7 +21,7 @@ customerRouter.get('/all', [
 	query('size').optional().exists().withMessage('O size precisa estar presente.'),
 	query('search').optional().exists().withMessage('O search precisa estar presente.')
 ],isAuth, checkScope("read:customer"), (req, res) => {
-    CustomerController.all(req.query.page, req.query.size, req.query.search)
+    return CustomerController.all(req.query.page, req.query.size, req.query.search)
 		.then(result => {
 			res.send(result);
 		});
@@ -42,7 +42,7 @@ customerRouter.post('/register', [
             });
         }
         
-        CustomerController.register(req.body.name, req.body.email, req.body.password,req.body.phone)
+        return CustomerController.register(req.body.name, req.body.email, req.body.password,req.body.phone)
         .then(register => {
             return res.send(register);
         });
@@ -60,7 +60,7 @@ customerRouter.post('/login', [
             return res.send({missing: validate.array()});
         }
 
-        CustomerController.login(req.body.email, req.body.password, req.ip, req.get('user-agent') )
+        return CustomerController.login(req.body.email, req.body.password, req.ip, req.get('user-agent') )
         .then(login => {       
             return res.send(login);
         });
@@ -80,7 +80,7 @@ customerRouter.put('/update', [
             });
         }
 
-        CustomerController.update(req.auth.data.sub, req.body.name, req.body.phone)
+        return CustomerController.update(req.auth.data.sub, req.body.name, req.body.phone)
         .then(customer => {
             return res.send(customer);
         });
@@ -108,7 +108,7 @@ customerRouter.post('/change-email/mail', [
         return res.send({ missing: validate.array() });
     }
 
-    CustomerController.sendChangeEmailCode(req.auth.data.sub, req.body.new_email)
+    return CustomerController.sendChangeEmailCode(req.auth.data.sub, req.body.new_email)
     .then(result => {
         return res.send(result)
     });
@@ -126,7 +126,7 @@ customerRouter.patch('/change-email', [
         return res.send({ missing: validate.array() });
     }
 
-    CustomerController.changeEmail(req.auth.data.sub, req.body.new_email, req.body.code, req.body.secret)
+    return CustomerController.changeEmail(req.auth.data.sub, req.body.new_email, req.body.code, req.body.secret)
     .then(result => {
         return res.send(result)
     })
@@ -145,7 +145,7 @@ customerRouter.post('/forgot-password/mail', [
         });
     }
 
-    CustomerController.sendForgotPasswordCode(req.body.email).then((result) => {
+    return CustomerController.sendForgotPasswordCode(req.body.email).then((result) => {
 
         return res.send(result);
 
@@ -169,7 +169,7 @@ customerRouter.patch('/update-password/', [
             });
         }
 
-        CustomerController.changePassword(req.body.old_password, req.body.new_password, req.body.code, req.body.secret)
+        return CustomerController.changePassword(req.body.old_password, req.body.new_password, req.body.code, req.body.secret)
         .then(customer => {
             return res.send(customer);
         });
@@ -189,7 +189,7 @@ customerRouter.get('/:id', [
         });
     }
 
-    CustomerController.find(req.params.id).then((customer) => {
+    return CustomerController.find(req.params.id).then((customer) => {
         res.send(customer);
     });
 
@@ -205,7 +205,7 @@ customerRouter.patch('/toogle-status', isAuth, checkScope("update:customer"), (r
         });
     }
 
-    CustomerController.toggleStatus(req.auth.data.sub)
+    return CustomerController.toggleStatus(req.auth.data.sub)
     .then(result => {
         return res.send(result);
     });

@@ -1,5 +1,6 @@
 import { PersonalAccessToken } from "../../model/access/personalAccessToken.js";
 import { Op } from 'sequelize';
+import { ApiError } from "../../contracts/Error.js";
 
 class Controller {
 
@@ -25,14 +26,14 @@ class Controller {
         const personalAT = await PersonalAccessToken.findOne({ where: { token: code } });
         
         if (!personalAT) {
-            return { error: "Código de recuperação é inválido." };
+            throw ApiError.validation("Código de recuperação é inválido.");
         }
 
         const tokenExpiresAtTime = new Date(personalAT.expires_at);
         const currentTime = new Date();
 
         if (currentTime.getTime() > tokenExpiresAtTime.getTime()) {
-            return { error: "Código de recuperação expirado." };
+            throw ApiError.validation("Código de recuperação expirado.");
         }
 
         return personalAT;
@@ -42,14 +43,14 @@ class Controller {
         const personalAT = await PersonalAccessToken.findOne({ where: { secret } });
         
         if (!personalAT) {
-            return { error: "Código de recuperação é inválido." };
+            throw ApiError.validation("Código de recuperação é inválido.");
         }
 
         const tokenExpiresAtTime = new Date(personalAT.expires_at);
         const currentTime = new Date();
 
         if (currentTime.getTime() > tokenExpiresAtTime.getTime()) {
-            return { error: "Código de recuperação expirado." };
+            throw ApiError.validation("Código de recuperação expirado.");
         }
 
         return personalAT;

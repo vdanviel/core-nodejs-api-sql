@@ -20,7 +20,7 @@ const validateDataUpdated = [
 
 // Buscar por ID
 authRouter.get('/:id', isAuth(), checkScope(['read:auth']), (req, res) => {
-	authController.find(req.params.id)
+	return authController.find(req.params.id)
 		.then(result => {
 			res.send(result);
 		});
@@ -32,7 +32,7 @@ authRouter.get('/', [
 	query('size').optional().exists().withMessage('O size precisa estar presente.'),
 	query('search').optional().exists().withMessage('O search precisa estar presente.')
 ], isAuth(), checkScope(['read:auth']), (req, res) => {
-	authController.all(req.query.page, req.query.size, req.query.search)
+	return authController.all(req.query.page, req.query.size, req.query.search)
 		.then(result => {
 			res.send(result);
 		});
@@ -48,7 +48,7 @@ authRouter.post('/register', validateData, isAuth(), checkScope(['write:auth']),
 	}
 
 	const { sub, ip, agent } = req.body;
-	authController.create(sub, ip, agent)
+	return authController.create(sub, ip, agent)
 		.then(result => {
 			res.send(result);
 		});
@@ -64,7 +64,7 @@ authRouter.put('/update/:id', validateDataUpdated, isAuth(), checkScope(['update
 	}
 
 	const { sub, ip, agent } = req.body;
-	authController.update(req.params.id, sub, ip, agent)
+	return authController.update(req.params.id, sub, ip, agent)
 		.then(result => {
 			res.send(result);
 		});
@@ -72,7 +72,7 @@ authRouter.put('/update/:id', validateDataUpdated, isAuth(), checkScope(['update
 
 // Deletar registro
 authRouter.delete('/delete/:id', isAuth(), checkScope(['delete:auth']), (req, res) => {
-	authController.delete(req.params.id)
+	return authController.delete(req.params.id)
 		.then(result => {
 			res.send(result);
 		});

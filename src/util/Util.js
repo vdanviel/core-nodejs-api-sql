@@ -1,5 +1,7 @@
 import path from "node:path";
 import url from 'url';
+import { appendFileSync } from "node:fs";
+import Env from "./Env.js";
 
 class Utils {
 
@@ -18,6 +20,59 @@ class Utils {
     return code;
 
   }
+
+  static isValidDocument(document) {
+    if (typeof document !== "string" || !/^[\d./\-\s]+$/.test(document)) {
+      return false;
+    }
+
+    const digits = document.replace(/\D/g, "");
+    if (!/^(?:\d{11}|\d{14})$/.test(digits) || /^(\d)\1+$/.test(digits)) {
+      return false;
+    }
+
+    const digitsArray = [...digits];
+
+    if (digits.length === 11) {
+      const calculateDigit = (values) => {
+        const sum = values.reduce((total, digit, index) => {
+          return total + Number(digit) * (values.length + 1 - index);
+        }, 0);
+        const remainder = (sum * 10) % 11;
+        return remainder === 10 ? 0 : remainder;
+      };
+
+      return calculateDigit(digitsArray.slice(0, 9)) === Number(digits[9])
+        && calculateDigit(digitsArray.slice(0, 10)) === Number(digits[10]);
+    }
+
+    const calculateDigit = (values, weights) => {
+      const sum = values.reduce((total, digit, index) => {
+        return total + Number(digit) * weights[index];
+      }, 0);
+      const remainder = sum % 11;
+      return remainder < 2 ? 0 : 11 - remainder;
+    };
+
+    const firstDigit = calculateDigit(
+      digitsArray.slice(0, 12),
+      [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
+    );
+    const secondDigit = calculateDigit(
+      digitsArray.slice(0, 12).concat(String(firstDigit)),
+      [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
+    );
+
+    return firstDigit === Number(digits[12]) && secondDigit === Number(digits[13]);
+  }
+
+  static writeToLogFile = (entry) => {
+    try {
+        appendFileSync(logFilePath, entry + "\n", "utf8");
+    } catch (err) {
+        console.error("[File Log] Falha ao gravar log no arquivo", err);
+    }
+  };
 
   static formatDate(date) {
     try {
@@ -43,7 +98,7 @@ class Utils {
   }
 
   static getCurrentEnroviment(){
-    cEnv = process.env.CURRENT_ENVIRONMENT;
+    const cEnv = Env.getCurrentEnvironment();
 
     if (cEnv == "prod") {
       return "prod"

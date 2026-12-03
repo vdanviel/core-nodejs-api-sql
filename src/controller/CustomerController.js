@@ -4,13 +4,13 @@ import { authController } from "./access/AuthController.js";
 import { roleController } from "./access/RoleController.js";
 
 import Util from "../util/Util.js";
-import { sender as mailSender } from "../mail/MailSender.js";
+import { emailQueue } from "../jobs/queue.js";
+import { ApiError } from "../contracts/Error.js";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import { v4 as uuidv4 } from 'uuid';
 import { Op } from 'sequelize';
-import dotenv from 'dotenv';
-dotenv.config();
+import Env from "../util/Env.js";
 
 class Controller {
 
@@ -19,9 +19,7 @@ class Controller {
             const foundCustomer = await Customer.findByPk(customerId);
             
             if (!foundCustomer) {
-                const err = new Error("Não há usuário.");
-                err.status = 404;
-                throw err;
+                throw ApiError.notFound("Não há usuário.");
             }
             
             // Remove a senha do objeto retornado
@@ -29,10 +27,8 @@ class Controller {
             return customerWithoutPassword;
             
         } catch (error) {
-            if (error.status) throw error;
-            const err = new Error("ID inválido.");
-            err.status = 500;
-            throw err;
+            if (error instanceof ApiError) throw error;
+            throw ApiError.internal("ID inválido.");
         }
     }
 
@@ -69,9 +65,7 @@ class Controller {
         if (email) {
             const existingCustomer = await Customer.findOne({ where: { email } });
             if (existingCustomer) {
-                const err = new Error("Usuário já existe.");
-                err.status = 409;
-                throw err;
+                throw ApiError.validation("Usuário já existe.", 409);
             }
         }
 
@@ -93,9 +87,9 @@ class Controller {
         // Envia email de boas vindas se foi fornecido email
         if (email) {
             try {
-                await mailSender.sendUserWelcomeEmail(email, name);
+                await emailQueue.add("send-welcome-email", { email, name });
             } catch (error) {
-                console.error('Erro ao enviar email de boas-vindas:', error);
+                console.error('Erro ao adicionar email de boas-vindas à fila:', error);
                 // Não falha a criação do usuário se o email falhar
             }
         }
@@ -106,27 +100,19 @@ class Controller {
     }
 
     async login(email, password, ip, userAgent){
-        const foundCustomer = await Customer.findOne({ where: { email } });
+        const foundCustomer = await Customer.unscoped().findOne({ where: { email } });
         
         if (!foundCustomer) {
-            const err = new Error("Usuário não existe.");
-            err.status = 401;
-            throw err;
+            throw ApiError.unauthorized("Usuário não existe.");
         }
         
         if (!bcrypt.compareSync(password, foundCustomer.password)) {
-            const err = new Error("A senha é inválida.");
-            err.status = 401;
-            throw err;
+            throw ApiError.unauthorized("A senha é inválida.");
         }
-
-        // Cria JWT sem o password
-        const customerData = foundCustomer.get({ plain: true });
-        const { password: _, ...customerWithoutPassword } = customerData;
 
         //gerando o auth ataul..
         const currentAuth = await authController.create(
-            customerWithoutPassword.id,
+            foundCustomer.id,
             ip,
             userAgent,
             "customer-login"
@@ -141,7 +127,7 @@ class Controller {
             data: currentAuth,
             scope: Array.isArray(role && role.permissions) ? role.permissions : []
         }
-        ,process.env.JWT_SECRET, { expiresIn: '168h' });
+        ,Env.getJwtSecret(), { expiresIn: '168h' });
 
         return { access_token: encodedJwt };
     }
@@ -154,17 +140,13 @@ class Controller {
             );
 
             if (updatedCount === 0) {
-                const err = new Error("Usuário não existe.");
-                err.status = 404;
-                throw err;
+                throw ApiError.notFound("Usuário não existe.");
             }
 
             return await this.find(customerId);
         } catch (error) {
-            if (error.status) throw error;
-            const err = new Error("ID inválido.");
-            err.status = 500;
-            throw err;
+            if (error instanceof ApiError) throw error;
+            throw ApiError.internal("ID inválido.");
         }
     }
 
@@ -172,9 +154,7 @@ class Controller {
         const foundCustomer = await Customer.findOne({ where: { email: customerEmail } });
         
         if (!foundCustomer) {
-            const err = new Error("Não há usuário.");
-            err.status = 404;
-            throw err;
+            throw ApiError.notFound("Não há usuário.");
         }
         
         const { password, ...customerWithoutPassword } = foundCustomer.get({ plain: true });
@@ -186,9 +166,7 @@ class Controller {
             const customer = await Customer.findByPk(customerId);
             
             if (!customer) {
-                const err = new Error("Usuário não encontrado.");
-                err.status = 404;
-                throw err;
+                throw ApiError.notFound("Usuário não encontrado.");
             }
 
             const newStatus = !customer.status;
@@ -197,10 +175,8 @@ class Controller {
 
             return { message: `Usuário ${newStatus ? 'ativado' : 'desativado'} com sucesso.` };
         } catch (error) {
-            if (error.status) throw error;
-            const err = new Error("ID inválido.");
-            err.status = 500;
-            throw err;
+            if (error instanceof ApiError) throw error;
+            throw ApiError.internal("ID inválido.");
         }
     }
 
@@ -209,9 +185,7 @@ class Controller {
         const customer = await Customer.findOne({ where: { email } });
         
         if (!customer) {
-            const err = new Error("Usuário não existe.");
-            err.status = 404;
-            throw err;
+            throw ApiError.notFound("Usuário não existe.");
         }
 
         const generatedCode = Util.generateCode(5);
@@ -230,40 +204,32 @@ class Controller {
         );
 
         try {
-            await mailSender.sendPasswordResetEmail(customer.email, customer.name, generatedCode);
+            await emailQueue.add("send-password-reset-email", {
+                email: customer.email,
+                name: customer.name,
+                code: generatedCode
+            });
         } catch (error) {
-            console.error('Erro ao enviar email de redefinição de senha:', error);
-            const err = new Error('Falha ao enviar email de redefinição de senha');
-            err.status = 500;
-            throw err;
+            console.error('Erro ao adicionar email de redefinição de senha à fila:', error);
+            throw ApiError.internal('Falha ao adicionar email de redefinição de senha à fila');
         }
 
-        return { message: "O código de redefinição de senha foi enviado ao e-mail com sucesso." };
+        return { message: "O código de redefinição de senha foi enviado!" };
     }
 
     async changePassword(oldPassword, newPassword, code, secret) {
 
         const personalAT = await PersonalAccessTokenController.verifyByCode(code);        
 
-        if(personalAT.error){
-            const err = new Error(personalAT.error);
-            err.status = 500;
-            throw err;
-        }
-
         //se o secret for diferente não pode mudar
         if (personalAT.secret !== secret) {
-            const err = new Error("Falha na validação de segurança. (SCRT)");
-            err.status = 403;
-            throw err;
+            throw ApiError.forbidden("Falha na validação de segurança. (SCRT)");
         }
 
-        const customer = await Customer.findByPk(personalAT.tokenable_id);
+        const customer = await Customer.unscoped().findByPk(personalAT.tokenable_id);
 
         if(customer == null){
-            const err = new Error("Usuário não existe.");
-            err.status = 404;
-            throw err;
+            throw ApiError.notFound("Usuário não existe.");
         }
 
         if(bcrypt.compareSync(oldPassword, customer.password) == true){
@@ -281,9 +247,7 @@ class Controller {
             };
 
         }else{
-            const err = new Error("A senha antiga é inválida.");
-            err.status = 401;
-            throw err;
+            throw ApiError.unauthorized("A senha antiga é inválida.");
         }
 
     }
@@ -293,17 +257,13 @@ class Controller {
         const customer = await Customer.findByPk(customerId);
 
         if (!customer) {
-            const err = new Error("Usuário não existe.");
-            err.status = 404;
-            throw err;
+            throw ApiError.notFound("Usuário não existe.");
         }
 
         // Verifica se o novo email já está em uso
         const emailExists = await Customer.findOne({ where: { email: newEmail } });
         if (emailExists) {
-            const err = new Error("Este email já está em uso.");
-            err.status = 409;
-            throw err;
+            throw ApiError.validation("Este email já está em uso.", 409);
         }
 
         const generatedCode = Util.generateCode(5);
@@ -322,15 +282,18 @@ class Controller {
         );
 
         try {
-            await mailSender.sendEmailChangeConfirmation(newEmail, customer.name, generatedCode, secretWord);
+            await emailQueue.add("send-email-change-confirmation", {
+                email: newEmail,
+                name: customer.name,
+                code: generatedCode,
+                secret: secretWord
+            });
         } catch (error) {
-            console.error('Erro ao enviar email de confirmação de mudança:', error);
-            const err = new Error('Falha ao enviar email de confirmação de mudança');
-            err.status = 500;
-            throw err;
+            console.error('Erro ao adicionar email de confirmação de mudança à fila:', error);
+            throw ApiError.internal('Falha ao adicionar email de confirmação de mudança à fila');
         }
 
-        return { message: "O código de confirmação foi enviado ao novo e-mail com sucesso." };
+        return { message: "O código de confirmação foi enviado!" };
     }
 
     // altera o email do usuário após validação
@@ -338,29 +301,17 @@ class Controller {
 
         const personalAT = await PersonalAccessTokenController.verifyByCode(code);
 
-        if (personalAT.error) {
-            const err = new Error(personalAT.error);
-            err.status = 500;
-            throw err;
-        }
-
         if (personalAT.secret !== secret) {
-            const err = new Error("Falha na validação de segurança. (SCRT)");
-            err.status = 403;
-            throw err;
+            throw ApiError.forbidden("Falha na validação de segurança. (SCRT)");
         }
 
         const customer = await Customer.findByPk(personalAT.tokenable_id);
 
         if (!customer) {
-            const err = new Error("Usuário não existe.");
-            err.status = 404;
-            throw err;
+            throw ApiError.notFound("Usuário não existe.");
         }
         if (String(customer.id) !== String(currentCustomerId)) {
-            const err = new Error("Identity not confirmed.");
-            err.status = 403;
-            throw err;
+            throw ApiError.forbidden("Identity not confirmed.");
         }
 
         const newEmail = email;
@@ -368,9 +319,7 @@ class Controller {
         // Verifica se o novo email já está em uso
         const emailExists = await Customer.findOne({ where: { email: newEmail } });
         if (emailExists) {
-            const err = new Error("Este email já está em uso.");
-            err.status = 409;
-            throw err;
+            throw ApiError.validation("Este email já está em uso.", 409);
         }
 
         await customer.update({ email: newEmail, updated_at: new Date() });

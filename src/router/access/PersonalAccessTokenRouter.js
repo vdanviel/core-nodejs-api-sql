@@ -7,7 +7,7 @@ const personalAccessTokenRouter = express.Router();
 //verifica se token exists
 personalAccessTokenRouter.get('/code/verify/:code',[
     param('code').exists().withMessage("O código é obrigatório.").notEmpty().withMessage("O código não pode estar vazio.")
-], (req, res) => {
+], async (req, res) => {
 
     const validate = validationResult(req);
 
@@ -17,18 +17,14 @@ personalAccessTokenRouter.get('/code/verify/:code',[
         });
     }
 
-    PersonalAccessTokenController.verifyByCode(req.params.code).then((token) => {
-
-        return res.send(token);
-
-    });
+    return res.send(await PersonalAccessTokenController.verifyByCode(req.params.code));
 
 });
 
 //verifica se token existe pelo secret dele
 personalAccessTokenRouter.get('/secret/verify/:secret',[
     param('secret').exists().withMessage("O código é obrigatório.").notEmpty().withMessage("O código não pode estar vazio.")
-], (req, res) => {
+], async (req, res) => {
 
     const validate = validationResult(req);
 
@@ -38,11 +34,7 @@ personalAccessTokenRouter.get('/secret/verify/:secret',[
         });
     }
 
-    PersonalAccessTokenController.verifyBySecret(req.params.secret).then((token) => {
-
-        return res.send(token);
-
-    });
+    return res.send(await PersonalAccessTokenController.verifyBySecret(req.params.secret));
 
 });
 

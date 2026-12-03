@@ -2,14 +2,13 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { manager as mailManager } from './MailManager.js';
-import dotenv from 'dotenv';
-dotenv.config();
+import Env from '../util/Env.js';
 
 class MailSender {
     
     constructor() {
         this.templatePath = path.join(path.dirname(fileURLToPath(import.meta.url)), 'template');
-        this.appName = process.env.APP_NAME || "Company";
+        this.appName = Env.getAppName();
     }
 
     /**
@@ -26,8 +25,11 @@ class MailSender {
                 .replaceAll("{name}", name || "")
                 .replaceAll("{company}", this.appName);
             
-            await mailManager.sendEmail(email, name || "", "Bem vindo a " + this.appName + "!", plainHTML);
+            const send = await mailManager.sendEmail(email, name || "", "Bem vindo a " + this.appName + "!", plainHTML);
+
             console.log(`Email de boas-vindas enviado para: ${email}`);
+
+            return send;
         } catch (error) {
             console.error('Erro ao enviar email de boas-vindas:', error);
             throw error;
@@ -50,8 +52,11 @@ class MailSender {
                 replace("{code}", code).
                 replaceAll("{company}", this.appName);
 
-            await mailManager.sendEmail(email, name, "Redefinição de Senha " + this.appName + "!", plainHTML);
+            const send = await mailManager.sendEmail(email, name, "Redefinição de Senha " + this.appName + "!", plainHTML);
+
             console.log(`Email de redefinição de senha enviado para: ${email}`);
+
+            return send;
         } catch (error) {
             console.error('Erro ao enviar email de redefinição de senha:', error);
             throw error;
@@ -70,16 +75,21 @@ class MailSender {
             const templateFilePath = path.join(this.templatePath, 'changeEmail.html');
             const content = await fs.promises.readFile(templateFilePath, 'utf8');
 
+            console.log(Env.getSpaApplicationUrl())
+
             const plainHTML = content.toString()
                 .replaceAll("{name}", name)
-                .replaceAll("{host}", process.env.SPA_APPLICATION_URL)
+                .replaceAll("{host}", Env.getSpaApplicationUrl())
                 .replaceAll("{email}", newEmail)
                 .replaceAll("{code}", code)
                 .replaceAll("{secret}", secretWord)
                 .replaceAll("{company}", this.appName);
             
-            await mailManager.sendEmail(newEmail, name, "Confirmação de Mudança de Email " + this.appName + "!",plainHTML);
+            const send = await mailManager.sendEmail(newEmail, name, "Confirmação de Mudança de Email " + this.appName + "!",plainHTML);
+
             console.log(`Email de confirmação de mudança enviado para: ${newEmail}`);
+
+            return send;
         } catch (error) {
             console.error('Erro ao enviar email de confirmação de mudança:', error);
             throw error;

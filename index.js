@@ -2,21 +2,24 @@ import express from "express";
 import session from 'express-session';
 import { version1Router } from "./src/router/version/version1Router.js";
 import cors from 'cors';
-import dotenv from 'dotenv'
 import { errorHandler } from "./src/middleware/errorHandler.js";
+import { httpDebugHandler } from "./src/middleware/httpDebugHandler.js";
+import swaggerUi from "swagger-ui-express";
 import { connectDatabase } from './src/connection/database.js';
 import { initializeDefaultRole } from './src/model/access/role.js';
-dotenv.config();
+import { initFixedWorkers } from './src/jobs/worker.js';
+import { generateSwagger } from "./swagger.js";
+import Env from "./src/util/Env.js";
 
 const app = express();
-const port = 3330
+const port = Env.getApiPort();
 
 // passa a aplicação para application/json
 app.use(express.json());
 
 //configura o session
 app.use(session({
-  secret: process.env.SESSION_SECRET_PASS,
+  secret: Env.getSessionSecretPass(),
   resave: false,
   saveUninitialized: true,
   cookie: {
@@ -26,7 +29,7 @@ app.use(session({
 
 //configura o cors
 var corsOptions = {
-  origin: process.env.SPA_APPLICATION_URL,
+  origin: Env.getSpaApplicationUrl(),
   optionsSuccessStatus: 200,
   credentials: true
 }
@@ -42,12 +45,15 @@ app.get('/', (req, res) => {
 });
 
 //middleware que lida com os erros nas rotas
-app.use(errorHandler);
+app.use([errorHandler,httpDebugHandler]);
 
 async function start() {
   try {
+    const swaggerDocument = await generateSwagger();
+    app.use("/docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
     await connectDatabase();
     await initializeDefaultRole();
+    initFixedWorkers();
     app.listen(port, () => {
       console.log(`API is running on ${port} port!`);
     });
