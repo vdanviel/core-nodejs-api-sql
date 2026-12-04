@@ -63,11 +63,12 @@ class HelperGenerator {
 
     async remove(name) {
         try {
-            const file = path.join(this.#helperPath, `${name.toLowerCase()}Helper.js`);
+            const titleHelperName = CommandUtil.camelize(name, true);
+            const file = path.join(this.#helperPath, `${titleHelperName}Helper.js`);
             if (fs.existsSync(file)) {
                 await fs.promises.unlink(file);
             }
-            console.log(`🗑️  Helper (${name.toLowerCase()}) removed.`);
+            console.log(`🗑️  Helper (${CommandUtil.camelize(name, false)}) removed.`);
         } catch (error) {
             throw error;
         }

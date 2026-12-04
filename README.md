@@ -129,7 +129,7 @@ Os arquivos são gerados em `src/model/`, `src/controller/` e `src/router/`. O r
 | Comando                                  | Descrição                        | Exemplo                                                  |
 |------------------------------------------|----------------------------------|----------------------------------------------------------|
 | `module generate <name>`                  | Gera um módulo com templates vazios (padrão) | `npm run corenode module generate order`                 |
-| `module generate <name> --mode complete`  | Gera um módulo com exemplos CRUD             | `npm run corenode module generate order --mode complete` |
+| `module generate <name> <mode>`           | Gera um módulo com exemplos CRUD quando `mode` é `complete` | `npm run corenode module generate order complete` |
 | `module remove <name>`                    | Remove os arquivos do módulo                | `npm run corenode module remove order`                   |
 | `module list`                             | Lista os models encontrados                 | `npm run corenode module list`                           |
 

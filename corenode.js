@@ -14,12 +14,13 @@ const moduleCommand = program.command('module')
 moduleCommand.command('generate')
   .description('Generate new module')
   .argument('<name>', 'name of the module')
+  .argument('[mode]', 'mode of the module (empty or complete)')
   .option('--mode <mode>', 'mode of the module (e.g., empty or complete)')
-  .action(async (name, options) => {
+  .action(async (name, mode, options) => {
 
     const generator = new ModuleGenerator();
     
-    await generator.generate(name, options.mode ?? 'empty');
+    await generator.generate(name, options.mode ?? mode ?? 'empty');
 
   });
 
