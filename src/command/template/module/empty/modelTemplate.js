@@ -7,7 +7,7 @@ const __TitleModuleName__ = sequelize.define('__TitleModuleName__', {
   created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
   updated_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW }
 }, {
-  tableName: '__ModuleName__',
+  tableName: '__TableName__',
   timestamps: false
 });
 

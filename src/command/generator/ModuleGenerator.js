@@ -39,6 +39,9 @@ class ModuleGenerator {
         try {
             const moduleName = CommandUtil.camelize(name, false);
             const titleModuleName = CommandUtil.camelize(name, true);
+            const tableName = titleModuleName
+                .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+                .toLowerCase();
             this._validateModuleName(titleModuleName);
             
             let templatePath;
@@ -54,7 +57,8 @@ class ModuleGenerator {
 
             const replacements = {
                 "__ModuleName__": moduleName,
-                "__TitleModuleName__": titleModuleName
+                "__TitleModuleName__": titleModuleName,
+                "__TableName__": tableName
             };
 
             const modelTemplate = ['modelTemplate.js', 'ModelTemplate.js']
