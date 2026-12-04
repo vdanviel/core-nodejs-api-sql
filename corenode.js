@@ -11,15 +11,15 @@ const moduleCommand = program.command('module')
   .description('Module commands');
 
 // gerar modulo
-moduleCommand.command('generate <name>')
+moduleCommand.command('generate')
   .description('Generate new module')
   .argument('<name>', 'name of the module')
   .option('--mode <mode>', 'mode of the module (e.g., empty or complete)')
-  .action(async (name, opt) => {
+  .action(async (name, options) => {
 
     const generator = new ModuleGenerator();
     
-    await generator.generate(name, opt || 'empty');
+    await generator.generate(name, options.mode ?? 'empty');
 
   });
 
